@@ -1,6 +1,6 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
-import { NftStakingCore } from "../target/types/nft_staking_core";
+import { TurbinWeek5Assignment } from "../target/types/turbin_week5_assignment";
 import { SystemProgram } from "@solana/web3.js";
 import { MPL_CORE_PROGRAM_ID } from "@metaplex-foundation/mpl-core";
 import { ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
@@ -15,7 +15,7 @@ describe("nft-staking-core", () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
 
-  const program = anchor.workspace.nftStakingCore as Program<NftStakingCore>;
+  const program = anchor.workspace.turbinWeek5Assignment as Program<TurbinWeek5Assignment>;
 
   // Generate a keypair for the collection
   const collectionKeypair = anchor.web3.Keypair.generate();
@@ -63,7 +63,7 @@ describe("nft-staking-core", () => {
     const nftUri = "https://example.com/nft";
     const tx = await program.methods.mintNft(nftName, nftUri)
     .accountsPartial({
-      user: provider.wallet.publicKey,
+      payer: provider.wallet.publicKey,
       nft: nftKeypair.publicKey,
       collection: collectionKeypair.publicKey,
       updateAuthority,
@@ -79,7 +79,7 @@ describe("nft-staking-core", () => {
   it("Initialize stake config", async () => {
     const tx = await program.methods.initializeConfig(POINTS_PER_STAKED_NFT_PER_DAY, FREEZE_PERIOD_IN_DAYS)
     .accountsPartial({
-      admin: provider.wallet.publicKey,
+      payer: provider.wallet.publicKey,
       collection: collectionKeypair.publicKey,
       updateAuthority,
       config,
@@ -98,7 +98,7 @@ describe("nft-staking-core", () => {
   it("Stake an NFT", async () => {
     const tx = await program.methods.stake()
     .accountsPartial({
-      user: provider.wallet.publicKey,
+      payer: provider.wallet.publicKey,
       updateAuthority,
       config,
       nft: nftKeypair.publicKey,
@@ -146,7 +146,7 @@ describe("nft-staking-core", () => {
     const userRewardsAta = getAssociatedTokenAddressSync(rewardsMint, provider.wallet.publicKey, false, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID);
     const tx = await program.methods.unstake()
     .accountsPartial({
-      user: provider.wallet.publicKey,
+      payer: provider.wallet.publicKey,
       updateAuthority,
       config,
       rewardsMint,
