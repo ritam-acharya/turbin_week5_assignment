@@ -24,7 +24,7 @@ custom-panic = []
 
 
 [dependencies]
-anchor-lang = "0.32.1"
+anchor-lang = {version = "0.32.1", features = ["init-if-needed"] }
 anchor-spl = "0.32.1"
 mpl-core = {version = "0.12.1", default-features = false, features = ["anchor", "anchor-0-32"]}
 
