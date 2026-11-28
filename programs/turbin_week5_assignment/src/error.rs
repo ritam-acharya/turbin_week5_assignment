@@ -2,6 +2,18 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum StakingError {
-    #[msg("Invalid authority message")]
+    #[msg("NFT owner key mismatch")]
+    InvalidOwner,
+    #[msg("Invalid update authority")]
     InvalidAuthority,
+    #[msg("NFT already staked")]
+    AlreadyStaked,
+    #[msg("NFT not staked")]
+    NotStaked,
+    #[msg("Invalid timestamp value")]
+    InvalidTimestamp,
+    #[msg("NFT freeze period not elapsed")]
+    FreezePeriodNotElapsed,
+    #[msg("Overflow")]
+    Overflow,
 }
