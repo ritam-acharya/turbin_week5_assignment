@@ -7,7 +7,6 @@ use anchor_lang::prelude::*;
 
 pub use constants::*;
 pub use instructions::*;
-pub use state::*;
 
 declare_id!("8obztnSkorp3fUrxWGW4vRQ9M4S1EM1Ysvb9rwVn3WAZ");
 
@@ -15,7 +14,5 @@ declare_id!("8obztnSkorp3fUrxWGW4vRQ9M4S1EM1Ysvb9rwVn3WAZ");
 pub mod turbin_week5_assignment {
     use super::*;
 
-    pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        initialize::handler(ctx)
-    }
+    
 }
