@@ -80,6 +80,7 @@ impl<'info> Unstake<'info> {
         let mut attribute_list: Vec<Attribute> = Vec::with_capacity(fetched_attribute_list.attribute_list.len());
         let mut staked_value: Option<&str> = None;
         let mut staked_at_value: Option<&str> = None;
+        let mut last_reward_claimed_at: Option<&str> = None;
         
         for attribute in &fetched_attribute_list.attribute_list {
             match attribute.key.as_str() {
@@ -96,6 +97,13 @@ impl<'info> Unstake<'info> {
                         key: "staked_at".to_string(), 
                         value: "0".to_string() 
                     });
+                }
+                "last_reward_claimed_at" => {
+                    last_reward_claimed_at = Some(&attribute.value);
+                    attribute_list.push(Attribute {
+                        key: "last_reward_claimed_at".to_string(),
+                        value: "0".to_string()
+                    })
                 }
                 _ => {
                     attribute_list.push(attribute.clone());
@@ -139,7 +147,20 @@ impl<'info> Unstake<'info> {
             .plugin(Plugin::FreezeDelegate(FreezeDelegate { frozen: false }))
             .invoke_signed(&[signer_seeds])?;
 
-        let amount = (staked_time_days as u64)
+        let last_reward_claimed_timestamp = last_reward_claimed_at
+            .ok_or(StakingError::InvalidTimestamp)?
+            .parse::<i64>()
+            .map_err(|_| StakingError::InvalidTimestamp)?;
+
+        let elapsed_seconds = current_timestamp
+            .checked_sub(last_reward_claimed_timestamp)
+            .ok_or(StakingError::InvalidTimestamp)?;
+        
+        let rewards_unclaimed_time_days = elapsed_seconds
+            .checked_div(SECONDS_PER_DAY)
+            .ok_or(StakingError::InvalidTimestamp)?;
+
+        let amount = (rewards_unclaimed_time_days as u64)
             .checked_mul(self.config.points_per_stake as u64)
             .ok_or(StakingError::Overflow)?;
 
