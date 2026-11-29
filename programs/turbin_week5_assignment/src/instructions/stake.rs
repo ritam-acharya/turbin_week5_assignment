@@ -1,10 +1,6 @@
 use anchor_lang::prelude::*;
 use mpl_core::{
-    ID as MPL_CORE_ID,
-    accounts::{BaseAssetV1, BaseCollectionV1}, 
-    fetch_plugin, 
-    instructions::{AddPluginV1CpiBuilder, UpdatePluginV1CpiBuilder}, 
-    types::{Attribute, Attributes, FreezeDelegate, Plugin, PluginAuthority, PluginType, UpdateAuthority}
+    accounts::{BaseAssetV1, BaseCollectionV1}, fetch_plugin, instructions::{AddPluginV1CpiBuilder, UpdateCollectionPluginV1CpiBuilder, UpdatePluginV1CpiBuilder}, types::{Attribute, Attributes, FreezeDelegate, Plugin, PluginAuthority, PluginType, UpdateAuthority}, ID as MPL_CORE_ID
 };
 use crate::state::Config;
 use crate::error::StakingError;
@@ -51,6 +47,15 @@ impl<'info> Stake<'info> {
         ];
 
         let current_time = Clock::get()?.unix_timestamp;
+
+        let collection_attributes_list = match fetch_plugin::<BaseAssetV1, Attributes>(&self.collection.to_account_info(), PluginType::Attributes) {
+            Err(_) => {
+                return Err(StakingError::MissingCounterAttribute.into());
+            }
+            Ok((_, attributes, _)) => {
+                attributes
+            }
+        };
 
         match fetch_plugin::<BaseAssetV1, Attributes>(&self.nft.to_account_info(), PluginType::Attributes) {
             Err(_) => {
@@ -164,6 +169,33 @@ impl<'info> Stake<'info> {
                     .invoke_signed(&[signer_seeds])?;
             }
         }
+
+        let mut updated_collection_plugins: Vec<Attribute> = Vec::with_capacity(collection_attributes_list.attribute_list.len());
+
+        for attribute in &collection_attributes_list.attribute_list {
+            match attribute.key.as_str() {
+                "total_staked" => {
+                    let prev_counter = attribute.value
+                        .parse::<u64>()
+                        .map_err(|_| StakingError::InvalidCounter)?;
+                    updated_collection_plugins.push(Attribute { 
+                        key: "total_staked".to_string(), 
+                        value: (prev_counter + 1).to_string()
+                    });
+                }
+                _ => {
+                    updated_collection_plugins.push(attribute.clone());
+                }
+            }
+        }
+
+        UpdateCollectionPluginV1CpiBuilder::new(&self.mpl_core_program.to_account_info())
+            .collection(&self.collection.to_account_info())
+            .payer(&self.payer.to_account_info())
+            .authority(Some(&self.update_authority.to_account_info()))
+            .system_program(&self.system_program.to_account_info())
+            .plugin(Plugin::Attributes(Attributes { attribute_list: updated_collection_plugins }))
+            .invoke()?;
 
         Ok(())
     }

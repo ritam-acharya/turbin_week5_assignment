@@ -16,4 +16,8 @@ pub enum StakingError {
     FreezePeriodNotElapsed,
     #[msg("Overflow")]
     Overflow,
+    #[msg("Missing Counter attribute Plugin in Collection")]
+    MissingCounterAttribute,
+    #[msg("Invalid counter")]
+    InvalidCounter,
 }

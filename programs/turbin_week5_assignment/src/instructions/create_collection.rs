@@ -1,6 +1,5 @@
 use mpl_core::{
-    instructions::CreateCollectionV2CpiBuilder, 
-    ID as MPL_CORE_ID
+    instructions::CreateCollectionV2CpiBuilder, types::{Attribute, Attributes, Plugin, PluginAuthority, PluginAuthorityPair}, ID as MPL_CORE_ID
 };
 use anchor_lang::prelude::*;
 
@@ -31,12 +30,24 @@ impl<'info> CreateCollection<'info> {
             &[bumps.update_authority]
         ];
 
+        let attribute_list = vec![
+            Attribute {
+                key: "total_staked".to_string(),
+                value: "0".to_string(),
+            }
+        ];
+        
+        let plugins = vec![PluginAuthorityPair {
+            plugin: Plugin::Attributes(Attributes { attribute_list }),
+            authority: Some(PluginAuthority::UpdateAuthority),
+        }];
         
         CreateCollectionV2CpiBuilder::new(&self.mpl_core_program.to_account_info())
             .collection(&self.collection.to_account_info())
             .update_authority(Some(&self.update_authority.to_account_info()))
             .payer(&self.payer.to_account_info())
             .system_program(&self.system_program.to_account_info())
+            .plugins(plugins)
             .name(name)
             .uri(uri)
             .invoke_signed(&[signer_seeds])?;
