@@ -10,14 +10,13 @@ use mpl_core::{
 use crate::state::Config;
 use crate::error::StakingError;
 
-// Constant for time calculations
 const SECONDS_PER_DAY: i64 = 86400;
 
 #[derive(Accounts)]
 pub struct ClaimRewards<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
-    /// CHECK: PDA Update authority
+    /// CHECK: Update authority PDA 
     #[account(
         seeds = [b"update_authority", collection.key().as_ref()],
         bump
@@ -41,13 +40,13 @@ pub struct ClaimRewards<'info> {
         associated_token::authority = user,
     )]
     pub user_rewards_ata: InterfaceAccount<'info, TokenAccount>,
-    /// CHECK: NFT account will be checked by the mpl core program
+    /// CHECK: NFT account
     #[account(mut)]
     pub nft: UncheckedAccount<'info>,
-    /// CHECK: Collection account will be checked by the mpl core program
+    /// CHECK: Collection account
     #[account(mut)]
     pub collection: UncheckedAccount<'info>,
-    /// CHECK: This is the ID of the Metaplex Core program
+    /// CHECK: Metaplex Core program ID
     #[account(address = MPL_CORE_ID)]
     pub mpl_core_program: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
