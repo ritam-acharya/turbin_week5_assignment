@@ -71,6 +71,10 @@ impl<'info> Stake<'info> {
                                     key: "staked_at".to_string(), 
                                     value: current_time.to_string() 
                                 },
+                                Attribute { 
+                                    key: "last_reward_claimed_at".to_string(), 
+                                    value: current_time.to_string() 
+                                },
                             ] 
                         }
                     ))
@@ -81,6 +85,7 @@ impl<'info> Stake<'info> {
                 let mut attribute_list: Vec<Attribute> = Vec::new();
                 let mut staked = false;
                 let mut staked_at = false;
+                let mut last_reward_claimed_at = false;
                 for attribute in fetched_attribute_list.attribute_list {
                     if attribute.key == "staked" {
                         require!(attribute.value == "false", StakingError::AlreadyStaked);
@@ -95,6 +100,12 @@ impl<'info> Stake<'info> {
                             value: current_time.to_string() 
                         });
                         staked_at = true;
+                    }else if attribute.key == "last_reward_claimed_at" {
+                        attribute_list.push(Attribute { 
+                            key: "last_reward_claimed_at".to_string(), 
+                            value: current_time.to_string() 
+                        });
+                        last_reward_claimed_at = true;
                     }else {
                         attribute_list.push(attribute);
                     }
@@ -111,6 +122,14 @@ impl<'info> Stake<'info> {
                         value: current_time.to_string() 
                     });
                 }
+
+                if !last_reward_claimed_at {
+                    attribute_list.push(Attribute { 
+                        key: "last_reward_claimed_at".to_string(), 
+                        value: current_time.to_string() 
+                    });
+                }
+                
                 UpdatePluginV1CpiBuilder::new(&self.mpl_core_program.to_account_info())
                     .asset(&self.nft.to_account_info())
                     .collection(Some(&self.collection.to_account_info()))

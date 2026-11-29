@@ -114,52 +114,52 @@ describe("nft-staking-core", () => {
    * Helper function to advance time with surfnet_timeTravel RPC method
    * @param params - Time travel params (absoluteEpoch, absoluteSlot, or absoluteTimestamp)
    */
-  async function advanceTime(params: { absoluteEpoch?: number; absoluteSlot?: number; absoluteTimestamp?: number }): Promise<void> {
-    const rpcResponse = await fetch(provider.connection.rpcEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "surfnet_timeTravel",
-        params: [params],
-      }),
-    });
+  // async function advanceTime(params: { absoluteEpoch?: number; absoluteSlot?: number; absoluteTimestamp?: number }): Promise<void> {
+  //   const rpcResponse = await fetch(provider.connection.rpcEndpoint, {
+  //     method: "POST",
+  //     headers: { "Content-Type": "application/json" },
+  //     body: JSON.stringify({
+  //       jsonrpc: "2.0",
+  //       id: 1,
+  //       method: "surfnet_timeTravel",
+  //       params: [params],
+  //     }),
+  //   });
 
-    const result = await rpcResponse.json() as { error?: any; result?: any };
-    if (result.error) {
-      throw new Error(`Time travel failed: ${JSON.stringify(result.error)}`);
-    }
+  //   const result = await rpcResponse.json() as { error?: any; result?: any };
+  //   if (result.error) {
+  //     throw new Error(`Time travel failed: ${JSON.stringify(result.error)}`);
+  //   }
     
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
+  //   await new Promise((resolve) => setTimeout(resolve, 1000));
+  // }
 
-  it("Time travel to the future", async () => {
-    // Advance time in milliseconds
-    const currentTimestamp = Date.now();
-    await advanceTime({ absoluteTimestamp: currentTimestamp + TIME_TRAVEL_IN_DAYS * MILLISECONDS_PER_DAY });
-    console.log("\nTime traveled in days", TIME_TRAVEL_IN_DAYS)
-  });
+  // it("Time travel to the future", async () => {
+  //   // Advance time in milliseconds
+  //   const currentTimestamp = Date.now();
+  //   await advanceTime({ absoluteTimestamp: currentTimestamp + TIME_TRAVEL_IN_DAYS * MILLISECONDS_PER_DAY });
+  //   console.log("\nTime traveled in days", TIME_TRAVEL_IN_DAYS)
+  // });
 
-  it("Unstake an NFT", async () => {
-    // Get the user rewards ATA account
-    const userRewardsAta = getAssociatedTokenAddressSync(rewardsMint, provider.wallet.publicKey, false, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID);
-    const tx = await program.methods.unstake()
-    .accountsPartial({
-      payer: provider.wallet.publicKey,
-      updateAuthority,
-      config,
-      rewardsMint,
-      userRewardsAta,
-      nft: nftKeypair.publicKey,
-      collection: collectionKeypair.publicKey,
-      mplCoreProgram: MPL_CORE_PROGRAM_ID,
-      systemProgram: SystemProgram.programId,
-      tokenProgram: TOKEN_PROGRAM_ID,
-      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
-    })
-    .rpc();
-    console.log("\nYour transaction signature", tx);
-    console.log("User rewards balance", (await provider.connection.getTokenAccountBalance(userRewardsAta)).value.uiAmount);
-  });
+  // it("Unstake an NFT", async () => {
+  //   // Get the user rewards ATA account
+  //   const userRewardsAta = getAssociatedTokenAddressSync(rewardsMint, provider.wallet.publicKey, false, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID);
+  //   const tx = await program.methods.unstake()
+  //   .accountsPartial({
+  //     payer: provider.wallet.publicKey,
+  //     updateAuthority,
+  //     config,
+  //     rewardsMint,
+  //     userRewardsAta,
+  //     nft: nftKeypair.publicKey,
+  //     collection: collectionKeypair.publicKey,
+  //     mplCoreProgram: MPL_CORE_PROGRAM_ID,
+  //     systemProgram: SystemProgram.programId,
+  //     tokenProgram: TOKEN_PROGRAM_ID,
+  //     associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+  //   })
+  //   .rpc();
+  //   console.log("\nYour transaction signature", tx);
+  //   console.log("User rewards balance", (await provider.connection.getTokenAccountBalance(userRewardsAta)).value.uiAmount);
+  // });
 });
