@@ -34,4 +34,12 @@ pub mod turbin_week5_assignment {
     pub fn unstake(ctx: Context<Unstake>) -> Result<()> {
         ctx.accounts.unstake(&ctx.bumps)
     }
+
+    pub fn claim_rewards(ctx: Context<ClaimRewards>) -> Result<()> {
+        ctx.accounts.claim_rewards(&ctx.bumps)
+    }
+
+    pub fn burn_staked_nft(ctx: Context<BurnStakedNft>) -> Result<()> {
+        ctx.accounts.burn_nft(&ctx.bumps)
+    }
 }

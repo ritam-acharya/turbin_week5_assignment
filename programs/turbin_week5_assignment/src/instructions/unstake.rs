@@ -66,7 +66,7 @@ impl<'info> Unstake<'info> {
 
         let current_timestamp = Clock::get()?.unix_timestamp;
 
-        let collection_attributes_list = match fetch_plugin::<BaseAssetV1, Attributes>(&self.collection.to_account_info(), PluginType::Attributes) {
+        let collection_attributes_list = match fetch_plugin::<BaseCollectionV1, Attributes>(&self.collection.to_account_info(), PluginType::Attributes) {
             Err(_) => {
                 return Err(StakingError::MissingCounterAttribute.into());
             }
@@ -177,7 +177,7 @@ impl<'info> Unstake<'info> {
             .authority(Some(&self.update_authority.to_account_info()))
             .system_program(&self.system_program.to_account_info())
             .plugin(Plugin::Attributes(Attributes { attribute_list: updated_collection_plugins }))
-            .invoke()?;
+            .invoke_signed(&[signer_seeds])?;
 
         let last_reward_claimed_timestamp = last_reward_claimed_at
             .ok_or(StakingError::InvalidTimestamp)?
