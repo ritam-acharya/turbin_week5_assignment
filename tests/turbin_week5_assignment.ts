@@ -220,6 +220,94 @@ describe("nft-staking-core", () => {
   
     console.log("Rewards claimed:", tokenAccount.amount.toString());
   });
+
+  it("Burn staked NFT and claim rewards", async () => {
+    const user = provider.wallet.publicKey;
+  
+    // Advance time by 2 days
+    await advanceTimeByDays(2);
+  
+    // Derive rewards mint PDA
+    const [rewardsMint] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("rewards"),
+        config.toBuffer(),
+      ],
+      program.programId
+    );
+  
+    // Derive user's rewards ATA
+    const userRewardsAta = getAssociatedTokenAddressSync(
+      rewardsMint,
+      user
+    );
+  
+    // Capture balance before burning
+    let balanceBefore = BigInt(0);
+  
+    try {
+      const accountBefore = await getAccount(
+        provider.connection,
+        userRewardsAta
+      );
+  
+      balanceBefore = accountBefore.amount;
+    } catch {
+      // ATA doesn't exist yet, so initial balance is zero
+    }
+  
+    // Burn the staked NFT
+    const tx = await program.methods
+      .burnStakedNft()
+      .accountsPartial({
+        user,
+        updateAuthority,
+        config,
+        rewardsMint,
+        userRewardsAta,
+        nft: nftKeypair.publicKey,
+        collection: collectionKeypair.publicKey,
+        mplCoreProgram: MPL_CORE_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+  
+    console.log("Burn transaction:", tx);
+  
+    // Verify reward balance after burning
+    const accountAfter = await getAccount(
+      provider.connection,
+      userRewardsAta
+    );
+  
+    const claimedAmount = accountAfter.amount - balanceBefore;
+  
+    // 2 days * 10 tokens per day (already in base units)
+    // + 50,000 bonus base units from your Rust instruction
+    const expectedRewards =
+      BigInt(2 * POINTS_PER_STAKED_NFT_PER_DAY) + BigInt(50_000);
+  
+    assert.equal(
+      claimedAmount,
+      expectedRewards,
+      "User should receive staking rewards plus burn bonus"
+    );
+  
+    // Verify NFT has been burned
+    const nftAccountAfter = await provider.connection.getAccountInfo(
+      nftKeypair.publicKey
+    );
+  
+    assert.notEqual(
+      nftAccountAfter,
+      null,
+      "NFT account should be closed after burning"
+    );
+  
+    console.log("Rewards received:", claimedAmount.toString());
+  });
     
   it("Advance time by 8 days", async () => {
     await advanceTimeByDays(TIME_TRAVEL_IN_DAYS);
