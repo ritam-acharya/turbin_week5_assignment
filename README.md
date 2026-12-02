@@ -18,6 +18,18 @@ An Anchor program for creating Metaplex Core NFT collections, minting NFTs, and 
 
 The configured Anchor provider targets `localnet` (`Anchor.toml`).
 
+## Instruction workflows
+
+The usual setup order is to create a collection, mint one or more NFTs into it, and initialize staking for that collection. NFT owners can then stake, claim rewards while staked, and eventually either unstake or burn the NFT.
+
+1. **`create_collection`** — Creates a Metaplex Core collection. The program derives an update-authority PDA for it and initializes a `total_staked` collection attribute to `0`; this authority is used by later staking operations.
+2. **`mint_nft`** — Creates a Core NFT inside the selected collection and assigns it to the transaction payer. Mint one NFT per asset you want to stake.
+3. **`initialize_config`** — Validates the collection's update authority, then creates the collection's staking configuration and reward-token mint. Set `points_per_stake` as the reward amount earned per full day per staked NFT, and `freeze_period` as the minimum whole days an NFT must remain staked before it can be unstaked.
+4. **`stake`** — The NFT owner stakes an NFT from the configured collection. The program records the stake and reward timestamps, freezes the NFT, and increments the collection's `total_staked` count. An NFT that is already staked cannot be staked again.
+5. **`claim_rewards`** — While the NFT is staked, its owner can claim rewards for each complete day since the previous reward timestamp. The program mints `full days × points_per_stake` reward tokens and advances the timestamp, so later claims count only newly elapsed days. The first claim's timer starts when the NFT was staked.
+6. **`unstake`** — Once the NFT has been staked for at least the configured freeze period, the owner can unstake it. This unfreezes the NFT, clears its staking timestamps, decrements `total_staked`, and mints any unclaimed rewards since the last claim (or since staking if no claim was made).
+7. **`burn_staked_nft`** — This is an alternative to unstaking: the owner can burn a staked NFT, permanently removing it instead of returning it to an unstaked state. The program mints rewards for complete days since the last reward timestamp plus a fixed `50,000` base-unit bonus; the configured freeze period does not gate this instruction.
+
 ## Prerequisites
 
 - Rust 1.89.0 (selected by `rust-toolchain.toml`)
