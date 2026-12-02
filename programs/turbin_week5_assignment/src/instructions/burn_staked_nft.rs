@@ -1,10 +1,17 @@
-use anchor_lang::prelude::*;
-use anchor_spl::{token_interface::{Mint, TokenInterface, TokenAccount, MintToChecked, mint_to_checked}, associated_token::AssociatedToken};
-use mpl_core::{
-    accounts::{BaseAssetV1, BaseCollectionV1}, fetch_plugin, instructions::{BurnV1CpiBuilder, UpdatePluginV1CpiBuilder}, types::{Attribute, Attributes, FreezeDelegate, Plugin, PluginType, UpdateAuthority}, ID as MPL_CORE_ID
-};
-use crate::state::Config;
 use crate::error::StakingError;
+use crate::state::Config;
+use anchor_lang::prelude::*;
+use anchor_spl::{
+    associated_token::AssociatedToken,
+    token_interface::{mint_to_checked, Mint, MintToChecked, TokenAccount, TokenInterface},
+};
+use mpl_core::{
+    accounts::{BaseAssetV1, BaseCollectionV1},
+    fetch_plugin,
+    instructions::{BurnV1CpiBuilder, UpdatePluginV1CpiBuilder},
+    types::{Attribute, Attributes, FreezeDelegate, Plugin, PluginType, UpdateAuthority},
+    ID as MPL_CORE_ID,
+};
 
 const SECONDS_PER_DAY: i64 = 86400;
 
@@ -12,7 +19,7 @@ const SECONDS_PER_DAY: i64 = 86400;
 pub struct BurnStakedNft<'info> {
     #[account(mut)]
     pub user: Signer<'info>,
-    /// CHECK: Update authority PDA 
+    /// CHECK: Update authority PDA
     #[account(
         seeds = [b"update_authority", collection.key().as_ref()],
         bump
@@ -24,7 +31,7 @@ pub struct BurnStakedNft<'info> {
     )]
     pub config: Account<'info, Config>,
     #[account(
-        mut, 
+        mut,
         seeds = [b"rewards", config.key().as_ref()],
         bump = config.rewards_bump
     )]
@@ -36,10 +43,10 @@ pub struct BurnStakedNft<'info> {
         associated_token::authority = user,
     )]
     pub user_rewards_ata: InterfaceAccount<'info, TokenAccount>,
-    /// CHECK: NFT account 
+    /// CHECK: NFT account
     #[account(mut)]
     pub nft: UncheckedAccount<'info>,
-    /// CHECK: Collection account 
+    /// CHECK: Collection account
     #[account(mut)]
     pub collection: UncheckedAccount<'info>,
     /// CHECK: Metaplex Core program ID
@@ -52,10 +59,19 @@ pub struct BurnStakedNft<'info> {
 impl<'info> BurnStakedNft<'info> {
     pub fn burn_nft(&mut self, bumps: &BurnStakedNftBumps) -> Result<()> {
         let base_asset = BaseAssetV1::try_from(&self.nft.to_account_info())?;
-        require!(base_asset.owner == self.user.key(), StakingError::InvalidOwner);
-        require!(base_asset.update_authority == UpdateAuthority::Collection(self.collection.key()), StakingError::InvalidAuthority);
+        require!(
+            base_asset.owner == self.user.key(),
+            StakingError::InvalidOwner
+        );
+        require!(
+            base_asset.update_authority == UpdateAuthority::Collection(self.collection.key()),
+            StakingError::InvalidAuthority
+        );
         let base_collection = BaseCollectionV1::try_from(&self.collection.to_account_info())?;
-        require!(base_collection.update_authority == self.update_authority.key(), StakingError::InvalidAuthority);
+        require!(
+            base_collection.update_authority == self.update_authority.key(),
+            StakingError::InvalidAuthority
+        );
 
         let collection_key = self.collection.key();
         let signer_seeds = &[
@@ -66,17 +82,21 @@ impl<'info> BurnStakedNft<'info> {
 
         let current_timestamp = Clock::get()?.unix_timestamp;
 
-        let fetched_attribute_list = match fetch_plugin::<BaseAssetV1, Attributes>(&self.nft.to_account_info(), PluginType::Attributes) {
+        let fetched_attribute_list = match fetch_plugin::<BaseAssetV1, Attributes>(
+            &self.nft.to_account_info(),
+            PluginType::Attributes,
+        ) {
             Err(_) => {
                 return Err(StakingError::NotStaked.into());
             }
             Ok((_, attributes, _)) => attributes,
         };
 
-        let mut attribute_list: Vec<Attribute> = Vec::with_capacity(fetched_attribute_list.attribute_list.len());
+        let mut attribute_list: Vec<Attribute> =
+            Vec::with_capacity(fetched_attribute_list.attribute_list.len());
         let mut staked_value: Option<&str> = None;
         let mut last_reward_claimed_at: Option<&str> = None;
-        
+
         for attribute in &fetched_attribute_list.attribute_list {
             match attribute.key.as_str() {
                 "staked" => {
@@ -94,7 +114,7 @@ impl<'info> BurnStakedNft<'info> {
         }
 
         require!(staked_value == Some("true"), StakingError::NotStaked);
-        
+
         let staked_at_timestamp = last_reward_claimed_at
             .ok_or(StakingError::InvalidTimestamp)?
             .parse::<i64>()
@@ -103,7 +123,7 @@ impl<'info> BurnStakedNft<'info> {
         let elapsed_seconds = current_timestamp
             .checked_sub(staked_at_timestamp)
             .ok_or(StakingError::InvalidTimestamp)?;
-        
+
         let staked_time_days = elapsed_seconds
             .checked_div(SECONDS_PER_DAY)
             .ok_or(StakingError::InvalidTimestamp)?;
@@ -136,7 +156,7 @@ impl<'info> BurnStakedNft<'info> {
             &[self.config.config_bump],
         ];
         let config_signer_seeds = &[&config_seeds[..]];
-        
+
         let cpi_program = self.token_program.to_account_info();
         let cpi_accounts = MintToChecked {
             mint: self.rewards_mint.to_account_info(),
@@ -145,7 +165,7 @@ impl<'info> BurnStakedNft<'info> {
         };
         let cpi_ctx = CpiContext::new_with_signer(cpi_program, cpi_accounts, config_signer_seeds);
         mint_to_checked(cpi_ctx, amount, self.rewards_mint.decimals)?;
-        
+
         Ok(())
     }
 }

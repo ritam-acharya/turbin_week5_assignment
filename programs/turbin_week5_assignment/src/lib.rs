@@ -15,7 +15,11 @@ declare_id!("8obztnSkorp3fUrxWGW4vRQ9M4S1EM1Ysvb9rwVn3WAZ");
 pub mod turbin_week5_assignment {
     use super::*;
 
-    pub fn create_collection(ctx: Context<CreateCollection>, name: String, uri: String) -> Result<()> {
+    pub fn create_collection(
+        ctx: Context<CreateCollection>,
+        name: String,
+        uri: String,
+    ) -> Result<()> {
         ctx.accounts.create_collection(name, uri, &ctx.bumps)
     }
 
@@ -23,8 +27,13 @@ pub mod turbin_week5_assignment {
         ctx.accounts.mint_nft(name, uri, &ctx.bumps)
     }
 
-    pub fn initialize_config(ctx: Context<InitConfig>, points_per_stake: u32, freeze_period: u8) -> Result<()> {
-        ctx.accounts.init_config(points_per_stake, freeze_period, &ctx.bumps)
+    pub fn initialize_config(
+        ctx: Context<InitConfig>,
+        points_per_stake: u32,
+        freeze_period: u8,
+    ) -> Result<()> {
+        ctx.accounts
+            .init_config(points_per_stake, freeze_period, &ctx.bumps)
     }
 
     pub fn stake(ctx: Context<Stake>) -> Result<()> {

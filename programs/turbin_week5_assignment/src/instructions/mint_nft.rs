@@ -1,8 +1,5 @@
 use anchor_lang::prelude::*;
-use mpl_core::{
-    ID as MPL_CORE_ID,
-    instructions::CreateV2CpiBuilder,
-};
+use mpl_core::{instructions::CreateV2CpiBuilder, ID as MPL_CORE_ID};
 
 #[derive(Accounts)]
 pub struct Mint<'info> {
@@ -13,7 +10,7 @@ pub struct Mint<'info> {
     /// CHECK: Collection account will be checked by the mpl core program
     #[account(mut)]
     pub collection: UncheckedAccount<'info>,
-    /// CHECK: Update authority PDA 
+    /// CHECK: Update authority PDA
     #[account(
         seeds = [b"update_authority", collection.key().as_ref()],
         bump
