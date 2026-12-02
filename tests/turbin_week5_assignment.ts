@@ -159,6 +159,67 @@ describe("nft-staking-core", () => {
   }
 
 
+  
+  it("Claim rewards after 2 days", async () => {
+    const user = provider.wallet.publicKey;
+  
+    // Advance Surfpool time by 2 days
+    await advanceTimeByDays(2);
+  
+    // Derive rewards mint PDA
+    const [rewardsMint] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("rewards"),
+        config.toBuffer(),
+      ],
+      program.programId
+    );
+  
+    // Derive user's rewards ATA
+    const userRewardsAta = getAssociatedTokenAddressSync(
+      rewardsMint,
+      user
+    );
+  
+    // Expected reward amount:
+    // 2 days * pointsPerStake
+    const expectedRewards = BigInt(2 * POINTS_PER_STAKED_NFT_PER_DAY);
+  
+    // Claim rewards
+    const tx = await program.methods
+      .claimRewards()
+      .accountsPartial({
+        user,
+        updateAuthority,
+        config,
+        rewardsMint,
+        userRewardsAta,
+        nft: nftKeypair.publicKey,
+        collection: collectionKeypair.publicKey,
+        mplCoreProgram: MPL_CORE_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+  
+    console.log("Claim rewards transaction:", tx);
+  
+    // Fetch user's token account
+    const tokenAccount = await getAccount(
+      provider.connection,
+      userRewardsAta
+    );
+  
+    // Verify minted rewards
+    assert.equal(
+      tokenAccount.amount,
+      expectedRewards,
+      "User should receive rewards for 2 staked days"
+    );
+  
+    console.log("Rewards claimed:", tokenAccount.amount.toString());
+  });
     
   it("Advance time by 8 days", async () => {
     await advanceTimeByDays(TIME_TRAVEL_IN_DAYS);
