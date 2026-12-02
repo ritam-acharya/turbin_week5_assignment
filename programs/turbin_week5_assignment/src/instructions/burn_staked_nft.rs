@@ -1,11 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::{token_interface::{Mint, TokenInterface, TokenAccount, MintToChecked, mint_to_checked}, associated_token::AssociatedToken};
 use mpl_core::{
-    ID as MPL_CORE_ID,
-    accounts::{BaseAssetV1, BaseCollectionV1}, 
-    fetch_plugin, 
-    instructions::{BurnV1CpiBuilder},
-    types::{Attribute, Attributes, PluginType, UpdateAuthority}
+    accounts::{BaseAssetV1, BaseCollectionV1}, fetch_plugin, instructions::{BurnV1CpiBuilder, UpdatePluginV1CpiBuilder}, types::{Attribute, Attributes, FreezeDelegate, Plugin, PluginType, UpdateAuthority}, ID as MPL_CORE_ID
 };
 use crate::state::Config;
 use crate::error::StakingError;
@@ -112,13 +108,22 @@ impl<'info> BurnStakedNft<'info> {
             .checked_div(SECONDS_PER_DAY)
             .ok_or(StakingError::InvalidTimestamp)?;
 
-        BurnV1CpiBuilder::new(&self.mpl_core_program.to_account_info())
+        UpdatePluginV1CpiBuilder::new(&self.mpl_core_program.to_account_info())
             .asset(&self.nft.to_account_info())
             .collection(Some(&self.collection.to_account_info()))
             .payer(&self.user.to_account_info())
             .authority(Some(&self.update_authority.to_account_info()))
-            .system_program(Some(&self.system_program.to_account_info()))
+            .system_program(&self.system_program.to_account_info())
+            .plugin(Plugin::FreezeDelegate(FreezeDelegate { frozen: false }))
             .invoke_signed(&[signer_seeds])?;
+
+        BurnV1CpiBuilder::new(&self.mpl_core_program.to_account_info())
+            .asset(&self.nft.to_account_info())
+            .collection(Some(&self.collection.to_account_info()))
+            .payer(&self.user.to_account_info())
+            .authority(Some(&self.user.to_account_info()))
+            .system_program(Some(&self.system_program.to_account_info()))
+            .invoke()?;
 
         let amount = (staked_time_days as u64)
             .checked_mul(self.config.points_per_stake as u64)
